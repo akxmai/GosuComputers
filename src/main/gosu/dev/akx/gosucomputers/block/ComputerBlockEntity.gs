@@ -4,6 +4,7 @@ uses dev.akx.gosucomputers.GosuComputersMod
 uses dev.akx.gosucomputers.item.DeviceItems
 uses dev.akx.gosucomputers.os.GosuOS
 uses dev.akx.gosucomputers.os.GosuRuntime
+uses dev.akx.gosucomputers.os.GosuComputersConfig
 uses net.minecraft.core.BlockPos
 uses net.minecraft.core.registries.BuiltInRegistries
 uses net.minecraft.core.registries.Registries
@@ -59,7 +60,10 @@ class ComputerBlockEntity extends BlockEntity {
     if (!hasEeprom()) {
       return false
     }
-    return runtime.start(GosuOS.initialEepromProgram())
+    return runtime.start(GosuOS.initialEepromProgram(),
+      GosuComputersConfig.allocationLimitBytes(),
+      GosuComputersConfig.cpuQuotaNanos(),
+      GosuComputersConfig.cpuQuotaWindowNanos())
   }
 
   function runtimeStatus(): String { return runtime.status() }

@@ -6,7 +6,7 @@ Attempt on recreation of [legendary OpenComputers mod](https://github.com/Mighty
 
 - JDK 25 (Minecraft 26.1+ and the current Fabric Loom plugin require it)
 - Git
-- The sibling [Gosu fork](https://github.com/akxmai/gosu-lang-java-25) updated to work with Java 25
+- Custom [Gosu runtime](https://github.com/akxmai/gosu-lang-java-25) updated to work with Java 25 and resource controls
 
 On macOS, select JDK 25 before running Gradle:
 
@@ -49,7 +49,7 @@ The mod itself and its game-facing logic are written in Gosu. A computer stores 
 
 ## Runtime limits
 
-The current worker thread keeps Gosu execution off Minecraft's server thread, but it does not impose a CPU time or memory limit. A loop can keep its thread busy, and allocations draw from the Minecraft process's shared JVM heap. Thread interruption is not a reliable way to stop arbitrary Gosu code. The current fixed boot program is finite; allowing editable or otherwise user supplied EEPROM programs must wait for a deliberate resource-control design. A strict per-computer memory boundary likely requires a separate process; same-process CPU limits would need Gosu bytecode instrumentation or a cooperative execution model, plus limits on calls into game APIs. None of those protections exist yet.
+The Gosu fork inserts execution checkpoints at generated Gosu method entries and loop bodies. The mod applies a renewable CPU quota and an approximate cumulative allocation budget while executing the EEPROM program. Settings are created in `config/gosucomputers.properties`: `cpu_quota_ms` is CPU time allowed per `cpu_window_ms`, and `allocation_budget_mb` is the per-execution cumulative allocation ceiling. There is no lifetime CPU limit, so a cooperative Gosu OS can keep running across quota windows. The CPU quota is currently a configured baseline; installed CPU components will determine a computer's effective quota when the component system is added. Allocation is not retained-heap accounting and a single large allocation can still exhaust the process heap. Java methods and other uninstrumented code can run between checkpoints. These are resource guardrails, not a sandbox or hard memory cap.
 
 OpenComputers separates the machine lifecycle from its Lua architecture. GosuComputers will follow that split: the block entity owns persistent machine state and the EEPROM, while a runtime/architecture layer executes the boot program. CPU, memory, component APIs, display I/O, and keyboard I/O will be added as separate pieces after this minimal boot path.
 

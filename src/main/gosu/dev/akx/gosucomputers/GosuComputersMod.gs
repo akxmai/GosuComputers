@@ -6,6 +6,7 @@ uses gw.lang.reflect.gs.IGosuProgram
 uses net.fabricmc.api.ModInitializer
 uses net.minecraft.resources.Identifier
 uses dev.akx.gosucomputers.block.DeviceBlocks
+uses dev.akx.gosucomputers.os.GosuComputersConfig
 uses org.slf4j.LoggerFactory
 
 class GosuComputersMod implements ModInitializer {
@@ -14,8 +15,10 @@ class GosuComputersMod implements ModInitializer {
 
   override function onInitialize() {
     LOGGER.warn("USER CODE MAY BE MALICIOUS AND STEAL YOUR DATA. BE CAREFUL.")
+    GosuComputersConfig.load()
     DeviceBlocks.initialize()
     BytecodeOptions.setSingleServingLoader(true)
+    BytecodeOptions.setExecutionBudgetEnabled(true)
     Gosu.init()
     try {
       var result = IGosuProgram.Runner.runProgram("return 6 * 7")
