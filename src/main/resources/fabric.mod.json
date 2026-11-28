@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "gosucomputers",
+	"version": "${version}",
+	"name": "Gosu Computers",
+	"description": "Computers and programmable devices powered by Gosu.",
+	"authors": [
+		"akxmai"
+	],
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.akx.gosucomputers.GosuComputersMod"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"license": "MIT"
+}
