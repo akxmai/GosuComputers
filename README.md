@@ -1,12 +1,12 @@
 # Gosu Computers
 
-Attempt on recreation of [legendary OpenComputers mod](https://github.com/MightyPirates/OpenComputers), but with Gosu language as a runtime for computers and targeting modern verions of Minecraft with Fabric modloader
+Attempt on recreation of [legendary OpenComputers mod](https://github.com/MightyPirates/OpenComputers), but with [Gosu language](https://gosu-lang.github.io/) as a runtime for computers and targeting modern verions of Minecraft with Fabric modloader
 
 ## Requirements
 
 - JDK 25 (Minecraft 26.1+ and the current Fabric Loom plugin require it)
 - Git
-- The sibling Gosu fork at `../gosu-lang`
+- The sibling [Gosu fork](https://github.com/akxmai/gosu-lang-java-25) updated to work with Java 25
 
 On macOS, select JDK 25 before running Gradle:
 
