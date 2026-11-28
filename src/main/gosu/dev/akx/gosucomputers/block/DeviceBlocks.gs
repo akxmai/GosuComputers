@@ -1,6 +1,7 @@
 package dev.akx.gosucomputers.block
 
 uses dev.akx.gosucomputers.GosuComputersMod
+uses dev.akx.gosucomputers.item.DeviceItems
 uses net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents
 uses net.minecraft.core.registries.BuiltInRegistries
 uses net.minecraft.core.registries.Registries
@@ -21,6 +22,8 @@ class DeviceBlocks {
   static function keyboardBlock(): Block { return KEYBOARD }
 
   static function initialize() {
+    ComputerBlockEntity.initialize()
+    DeviceItems.initialize()
     CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(\output -> {
       output.accept(computerBlock())
       output.accept(displayBlock())

@@ -1,5 +1,6 @@
 {
   "block.gosucomputers.computer": "Gosu Computer",
   "block.gosucomputers.display": "Gosu Display",
-  "block.gosucomputers.keyboard": "Gosu Keyboard"
+  "block.gosucomputers.keyboard": "Gosu Keyboard",
+  "item.gosucomputers.eeprom": "EEPROM"
 }

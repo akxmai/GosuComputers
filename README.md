@@ -45,6 +45,12 @@ On startup, the mod enables Gosu's single-serving classloader mode, initializes 
 
 The initial design does not sandbox user programs. They may be able to access arbitrary JVM classes and the same files, network, and other resources available to Minecraft. Treat programs as fully untrusted and only run code from sources you trust. The warning is also logged by the mod on startup.
 
-The mod itself and its game-facing logic will be written in Gosu. Computer programs are intended to use explicit device interfaces implemented by the mod (for example, display and keyboard access), but those interfaces are not a security boundary in the initial version.
+The mod itself and its game-facing logic are written in Gosu. A computer stores one EEPROM item; right-clicking a computer with an installed EEPROM starts its GosuOS boot program. The program runs on a daemon worker thread, and further right-clicks report its state and last output. The current EEPROM runs a small fixed boot program. Display and keyboard blocks are registered but are not connected to the runtime yet.
+
+## Runtime limits
+
+The current worker thread keeps Gosu execution off Minecraft's server thread, but it does not impose a CPU time or memory limit. A loop can keep its thread busy, and allocations draw from the Minecraft process's shared JVM heap. Thread interruption is not a reliable way to stop arbitrary Gosu code. The current fixed boot program is finite; allowing editable or otherwise user supplied EEPROM programs must wait for a deliberate resource-control design. A strict per-computer memory boundary likely requires a separate process; same-process CPU limits would need Gosu bytecode instrumentation or a cooperative execution model, plus limits on calls into game APIs. None of those protections exist yet.
+
+OpenComputers separates the machine lifecycle from its Lua architecture. GosuComputers will follow that split: the block entity owns persistent machine state and the EEPROM, while a runtime/architecture layer executes the boot program. CPU, memory, component APIs, display I/O, and keyboard I/O will be added as separate pieces after this minimal boot path.
 
 The computer case, display-face, and keyboard textures are adapted from OpenComputers' CC0 assets. Item definitions reuse the same block models as placed blocks; see `src/main/resources/OPENCOMPUTERS-ASSET-NOTICE.txt` for texture provenance.

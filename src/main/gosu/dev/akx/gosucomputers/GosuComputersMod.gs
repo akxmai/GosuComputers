@@ -17,7 +17,6 @@ class GosuComputersMod implements ModInitializer {
     DeviceBlocks.initialize()
     BytecodeOptions.setSingleServingLoader(true)
     Gosu.init()
-
     try {
       var result = IGosuProgram.Runner.runProgram("return 6 * 7")
       LOGGER.info("Gosu runtime smoke test returned {}", result)
