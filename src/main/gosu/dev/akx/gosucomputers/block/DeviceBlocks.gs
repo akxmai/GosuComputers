@@ -14,7 +14,7 @@ uses net.minecraft.world.level.block.state.BlockBehaviour
 class DeviceBlocks {
   private static final var COMPUTER: Block = registerBlock("computer", new ComputerBlock(properties("computer")))
   private static final var DISPLAY: Block = registerBlock("display", new DisplayBlock(properties("display")))
-  private static final var KEYBOARD: Block = registerBlock("keyboard", new KeyboardBlock(properties("keyboard")))
+  private static final var KEYBOARD: Block = registerBlock("keyboard", new KeyboardBlock(properties("keyboard").noOcclusion()))
 
   static function computerBlock(): Block { return COMPUTER }
   static function displayBlock(): Block { return DISPLAY }

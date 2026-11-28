@@ -1,1 +1,24 @@
-{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/iron_block"}}
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "gosucomputers:block/case_side",
+    "front": "gosucomputers:block/case_front",
+    "back": "gosucomputers:block/case_back",
+    "side": "gosucomputers:block/case_side",
+    "top": "gosucomputers:block/case_top"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {"texture": "#front", "cullface": "north"},
+        "south": {"texture": "#back", "cullface": "south"},
+        "east": {"texture": "#side", "cullface": "east"},
+        "west": {"texture": "#side", "cullface": "west"},
+        "up": {"texture": "#top", "cullface": "up"},
+        "down": {"texture": "#top", "cullface": "down"}
+      }
+    }
+  ]
+}

@@ -1,1 +1,28 @@
-{"variants":{"":{"model":"gosucomputers:block/keyboard"}}}
+{
+  "variants": {
+    "facing=down,horizontal_rotation=0": { "model": "gosucomputers:block/keyboard", "x": 270, "y": 180 },
+    "facing=down,horizontal_rotation=1": { "model": "gosucomputers:block/keyboard", "x": 270, "y": 270 },
+    "facing=down,horizontal_rotation=2": { "model": "gosucomputers:block/keyboard", "x": 270, "y": 0 },
+    "facing=down,horizontal_rotation=3": { "model": "gosucomputers:block/keyboard", "x": 270, "y": 90 },
+    "facing=east,horizontal_rotation=0": { "model": "gosucomputers:block/keyboard", "y": 270 },
+    "facing=east,horizontal_rotation=1": { "model": "gosucomputers:block/keyboard", "y": 270 },
+    "facing=east,horizontal_rotation=2": { "model": "gosucomputers:block/keyboard", "y": 270 },
+    "facing=east,horizontal_rotation=3": { "model": "gosucomputers:block/keyboard", "y": 270 },
+    "facing=north,horizontal_rotation=0": { "model": "gosucomputers:block/keyboard", "y": 180 },
+    "facing=north,horizontal_rotation=1": { "model": "gosucomputers:block/keyboard", "y": 180 },
+    "facing=north,horizontal_rotation=2": { "model": "gosucomputers:block/keyboard", "y": 180 },
+    "facing=north,horizontal_rotation=3": { "model": "gosucomputers:block/keyboard", "y": 180 },
+    "facing=south,horizontal_rotation=0": { "model": "gosucomputers:block/keyboard" },
+    "facing=south,horizontal_rotation=1": { "model": "gosucomputers:block/keyboard" },
+    "facing=south,horizontal_rotation=2": { "model": "gosucomputers:block/keyboard" },
+    "facing=south,horizontal_rotation=3": { "model": "gosucomputers:block/keyboard" },
+    "facing=up,horizontal_rotation=0": { "model": "gosucomputers:block/keyboard", "x": 90, "y": 180 },
+    "facing=up,horizontal_rotation=1": { "model": "gosucomputers:block/keyboard", "x": 90, "y": 270 },
+    "facing=up,horizontal_rotation=2": { "model": "gosucomputers:block/keyboard", "x": 90, "y": 0 },
+    "facing=up,horizontal_rotation=3": { "model": "gosucomputers:block/keyboard", "x": 90, "y": 90 },
+    "facing=west,horizontal_rotation=0": { "model": "gosucomputers:block/keyboard", "y": 90 },
+    "facing=west,horizontal_rotation=1": { "model": "gosucomputers:block/keyboard", "y": 90 },
+    "facing=west,horizontal_rotation=2": { "model": "gosucomputers:block/keyboard", "y": 90 },
+    "facing=west,horizontal_rotation=3": { "model": "gosucomputers:block/keyboard", "y": 90 }
+  }
+}

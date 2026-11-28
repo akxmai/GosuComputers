@@ -46,3 +46,5 @@ On startup, the mod enables Gosu's single-serving classloader mode, initializes 
 The initial design does not sandbox user programs. They may be able to access arbitrary JVM classes and the same files, network, and other resources available to Minecraft. Treat programs as fully untrusted and only run code from sources you trust. The warning is also logged by the mod on startup.
 
 The mod itself and its game-facing logic will be written in Gosu. Computer programs are intended to use explicit device interfaces implemented by the mod (for example, display and keyboard access), but those interfaces are not a security boundary in the initial version.
+
+The computer case, display-face, and keyboard textures are adapted from OpenComputers' CC0 assets. Item definitions reuse the same block models as placed blocks; see `src/main/resources/OPENCOMPUTERS-ASSET-NOTICE.txt` for texture provenance.

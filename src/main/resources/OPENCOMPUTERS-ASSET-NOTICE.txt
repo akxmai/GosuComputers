@@ -1,0 +1,11 @@
+OpenComputers texture assets
+
+The 16x16 block textures under assets/gosucomputers/textures/block were copied
+from MightyPirates/OpenComputers (tag 1.12.2-forge/1.8.10, commit
+258943363ea8fc4ef14948e6bc6f67375061580c). The computer case, keyboard and
+screen face mappings are adapted from that project. The upstream LICENSE states
+that all images and textures are dedicated to the public domain under CC0 1.0
+Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Upstream source: https://github.com/MightyPirates/OpenComputers
