@@ -14,6 +14,9 @@ class GosuComputersConfig {
   private static var CPU_QUOTA_WINDOW_MILLIS: long
   private static var ALLOCATION_LIMIT_MEGABYTES: long
   private static var MAX_THREADS: long
+  private static var HDD_TIER1_CAPACITY_MEGABYTES: long = 2
+  private static var HDD_TIER2_CAPACITY_MEGABYTES: long = 4
+  private static var HDD_TIER3_CAPACITY_MEGABYTES: long = 16
 
   static function load() {
     var path = FabricLoader.getInstance().getConfigDir().resolve("gosucomputers.properties")
@@ -33,13 +36,21 @@ class GosuComputersConfig {
 
       CPU_QUOTA_MILLIS = readLong(properties, "cpu_quota_ms", 5, 0, 1000)
       CPU_QUOTA_WINDOW_MILLIS = readLong(properties, "cpu_window_ms", 50, 1, 10000)
-      ALLOCATION_LIMIT_MEGABYTES = readLong(properties, "allocation_budget_mb", 16, 0, 1024)
+      ALLOCATION_LIMIT_MEGABYTES = readLong(properties, "allocation_budget_mb", 64, 0, 1024)
       var maxThreadsDefault: long = 128
       if (!properties.containsKey("max_threads") && properties.containsKey("max_worker_threads")) {
         maxThreadsDefault = readLong(properties, "max_worker_threads", 2, 1, 2147483646) + 1
       }
       MAX_THREADS = readLong(properties, "max_threads", maxThreadsDefault, 1, 2147483647)
+      HDD_TIER1_CAPACITY_MEGABYTES = readLong(properties, "hdd_tier1_capacity_mb", 2, 1, 1048576)
+      HDD_TIER2_CAPACITY_MEGABYTES = readLong(properties, "hdd_tier2_capacity_mb", 4, 1, 1048576)
+      HDD_TIER3_CAPACITY_MEGABYTES = readLong(properties, "hdd_tier3_capacity_mb", 16, 1, 1048576)
       if (!properties.containsKey("max_threads")) {
+        configNeedsWrite = true
+      }
+      if (!properties.containsKey("hdd_tier1_capacity_mb") ||
+          !properties.containsKey("hdd_tier2_capacity_mb") ||
+          !properties.containsKey("hdd_tier3_capacity_mb")) {
         configNeedsWrite = true
       }
 
@@ -53,9 +64,12 @@ class GosuComputersConfig {
         properties.setProperty("cpu_window_ms", "${CPU_QUOTA_WINDOW_MILLIS}")
         properties.setProperty("allocation_budget_mb", "${ALLOCATION_LIMIT_MEGABYTES}")
         properties.setProperty("max_threads", "${MAX_THREADS}")
+        properties.setProperty("hdd_tier1_capacity_mb", "${HDD_TIER1_CAPACITY_MEGABYTES}")
+        properties.setProperty("hdd_tier2_capacity_mb", "${HDD_TIER2_CAPACITY_MEGABYTES}")
+        properties.setProperty("hdd_tier3_capacity_mb", "${HDD_TIER3_CAPACITY_MEGABYTES}")
         var output: OutputStream = Files.newOutputStream(path)
         try {
-          properties.store(output, "GosuComputers per-computer runtime budgets")
+        properties.store(output, "GosuComputers runtime budgets and component capacities")
         } finally {
           output.close()
         }
@@ -64,8 +78,11 @@ class GosuComputersConfig {
       LOGGER.error("Could not load GosuComputers runtime config; using defaults", e)
       CPU_QUOTA_MILLIS = 5
       CPU_QUOTA_WINDOW_MILLIS = 50
-      ALLOCATION_LIMIT_MEGABYTES = 16
+      ALLOCATION_LIMIT_MEGABYTES = 64
       MAX_THREADS = 128
+      HDD_TIER1_CAPACITY_MEGABYTES = 2
+      HDD_TIER2_CAPACITY_MEGABYTES = 4
+      HDD_TIER3_CAPACITY_MEGABYTES = 16
     }
   }
 
@@ -78,6 +95,12 @@ class GosuComputersConfig {
   static function allocationLimitBytes(): long { return ALLOCATION_LIMIT_MEGABYTES * 1024 * 1024 }
 
   static function maxThreads(): int { return MAX_THREADS as int }
+
+  static function hardDriveCapacityBytes(tier: int): long {
+    var megabytes = tier == 1 ? HDD_TIER1_CAPACITY_MEGABYTES :
+        tier == 2 ? HDD_TIER2_CAPACITY_MEGABYTES : tier == 3 ? HDD_TIER3_CAPACITY_MEGABYTES : 0
+    return megabytes * 1024 * 1024
+  }
 
   private static function readLong(properties: Properties, key: String, defaultValue: long, minimum: long, maximum: long): long {
     try {

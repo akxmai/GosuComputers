@@ -14,7 +14,13 @@ class BIOS {
   static function getVersion(): String { return VERSION }
 
   /** Creates the per-computer console context used by GosuRuntime. */
-  static function createSession(): Session { return new Session() }
+  static function createSession(): Session { return new Session(0, null, 0, 0L) }
+
+  static function createSession(gpuTier: int): Session { return new Session(gpuTier, null, 0, 0L) }
+
+  static function createSession(gpuTier: int, storage: ComputerStorage, cpuTier: int, memoryBytes: long): Session {
+    return new Session(gpuTier, storage, cpuTier, memoryBytes)
+  }
 
   /** Selects the computer context for the current runtime thread. */
   static function activate(session: Session) {
@@ -31,6 +37,11 @@ class BIOS {
       session.close()
     }
     ACTIVE_SESSION.remove()
+  }
+
+  /** Closes a session from the server thread, for example when components are ejected. */
+  static function closeSession(session: Session) {
+    if (session != null) { session.close() }
   }
 
   private static function currentSession(): Session {
@@ -110,15 +121,88 @@ class BIOS {
     }
   }
 
+  /** Pixel graphics services backed by the installed GPU's tier-limited framebuffer. */
+  static class Graphics {
+    private construct() {}
+
+    static function available(): boolean { return currentSession().graphics().isAvailable() }
+    static function width(): int { return currentSession().graphics().width() }
+    static function height(): int { return currentSession().graphics().height() }
+    static function depth(): int { return currentSession().graphics().depth() }
+    static function colorCount(): int { return currentSession().graphics().colorCount() }
+    static function capacityBytes(): long { return currentSession().graphics().capacityBytes() }
+    static function enable(): boolean { return currentSession().graphics().enable() }
+    static function disable() { currentSession().graphics().disable() }
+    static function clear(rgb: int) { currentSession().graphics().clear(rgb) }
+    static function setPixel(x: int, y: int, rgb: int): boolean {
+      return currentSession().graphics().setPixel(x, y, rgb)
+    }
+    static function fillRect(x: int, y: int, width: int, height: int, rgb: int): boolean {
+      return currentSession().graphics().fillRect(x, y, width, height, rgb)
+    }
+  }
+
+  static class Storage {
+    private construct() {}
+
+    static function capacityBytes(): long {
+      var storage = currentSession().storage()
+      return storage == null ? 0L : storage.capacityBytes()
+    }
+    static function available(): boolean { return capacityBytes() > 0 }
+    static function usedBytes(): long {
+      var storage = currentSession().storage()
+      return storage == null ? 0L : storage.usedBytes()
+    }
+    static function readFile(path: String): String {
+      var storage = currentSession().storage()
+      return storage == null ? null : storage.readFile(path)
+    }
+    static function writeFile(path: String, contents: String): boolean {
+      var storage = currentSession().storage()
+      return storage != null && storage.writeFile(path, contents)
+    }
+    static function deleteFile(path: String): boolean {
+      var storage = currentSession().storage()
+      return storage != null && storage.deleteFile(path)
+    }
+    static function listFiles(): java.util.List<String> {
+      var storage = currentSession().storage()
+      return storage == null ? java.util.Collections.emptyList<String>() : storage.listFiles()
+    }
+  }
+
+  static class System {
+    private construct() {}
+
+    static function cpuTier(): int { return currentSession().cpuTier() }
+    static function memoryBytes(): long { return currentSession().memoryBytes() }
+    static function eepromBytes(): long { return 4096L }
+  }
+
   /** Runtime-only context; no BIOS object is injected into programs. */
   static class Session {
     private var _console = new StringBuffer()
     private var _closed = new AtomicBoolean(false)
     private var _lock = new ReentrantLock()
     private var _input = new LinkedBlockingQueue<Keyboard.KeyEvent>(256)
+    private var _graphics: GraphicsBuffer
+    private var _storage: ComputerStorage
+    private var _cpuTier: int
+    private var _memoryBytes: long
     private static final var MAX_OUTPUT_CHARS = 8192
 
-    private construct() {}
+    private construct(gpuTier: int, storage: ComputerStorage, cpuTier: int, memoryBytes: long) {
+      _graphics = new GraphicsBuffer(gpuTier)
+      _storage = storage
+      _cpuTier = cpuTier
+      _memoryBytes = memoryBytes
+    }
+
+    function graphics(): GraphicsBuffer { return _graphics }
+    function storage(): ComputerStorage { return _storage }
+    function cpuTier(): int { return _cpuTier }
+    function memoryBytes(): long { return _memoryBytes }
 
     private function write(text: String) {
       _lock.lock()

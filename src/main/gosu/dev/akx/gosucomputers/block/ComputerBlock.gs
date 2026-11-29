@@ -23,39 +23,14 @@ class ComputerBlock extends BaseEntityBlock {
   }
 
   override function useWithoutItem(state: BlockState, level: Level, pos: BlockPos, player: Player, hit: BlockHitResult): InteractionResult {
-    var blockEntity = level.getBlockEntity(pos)
-    if (!(blockEntity typeis ComputerBlockEntity)) {
-      return InteractionResult.PASS
-    }
-    var computer = blockEntity as ComputerBlockEntity
-    if (level.isClientSide()) {
-      return InteractionResult.SUCCESS
-    }
-    if (player.isShiftKeyDown()) {
-      var eeprom = computer.removeEeprom()
-      if (!eeprom.isEmpty()) {
-        if (!player.getInventory().add(eeprom)) {
-          Block.popResource(level, pos, eeprom)
-        }
-        player.sendSystemMessage(Component.literal("EEPROM ejected."))
-      }
-      return InteractionResult.SUCCESS
-    }
-    if (!computer.hasEeprom()) {
-      player.sendSystemMessage(Component.literal("Install an EEPROM before starting the computer."))
-      return InteractionResult.SUCCESS
-    }
-    if (computer.runtimeStatus() == "OFF") {
-      computer.start()
-    }
     return InteractionResult.SUCCESS
   }
 
   override function playerDestroy(level: net.minecraft.server.level.ServerLevel, player: net.minecraft.server.level.ServerPlayer, pos: BlockPos, state: BlockState, blockEntity: BlockEntity, tool: ItemStack) {
     if (blockEntity typeis ComputerBlockEntity) {
-      var eeprom = blockEntity.removeEeprom()
-      if (!eeprom.isEmpty()) {
-        Block.popResource(level, pos, eeprom)
+      var components = blockEntity.removeAllComponents()
+      for (component in components) {
+        Block.popResource(level, pos, component)
       }
     }
     super.playerDestroy(level, player, pos, state, blockEntity, tool)

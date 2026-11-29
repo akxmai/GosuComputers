@@ -2,5 +2,17 @@
   "block.gosucomputers.computer": "Gosu Computer",
   "block.gosucomputers.display": "Gosu Display",
   "block.gosucomputers.keyboard": "Gosu Keyboard",
-  "item.gosucomputers.eeprom": "EEPROM"
+  "item.gosucomputers.eeprom": "EEPROM",
+  "item.gosucomputers.cpu_t1": "Gosu CPU Tier 1",
+  "item.gosucomputers.cpu_t2": "Gosu CPU Tier 2",
+  "item.gosucomputers.cpu_t3": "Gosu CPU Tier 3",
+  "item.gosucomputers.memory_t1": "Memory Module Tier 1",
+  "item.gosucomputers.memory_t2": "Memory Module Tier 2",
+  "item.gosucomputers.memory_t3": "Memory Module Tier 3",
+  "item.gosucomputers.hard_drive_t1": "Hard Drive Tier 1",
+  "item.gosucomputers.hard_drive_t2": "Hard Drive Tier 2",
+  "item.gosucomputers.hard_drive_t3": "Hard Drive Tier 3",
+  "item.gosucomputers.gpu_t1": "Graphics Card Tier 1",
+  "item.gosucomputers.gpu_t2": "Graphics Card Tier 2",
+  "item.gosucomputers.gpu_t3": "Graphics Card Tier 3"
 }

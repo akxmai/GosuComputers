@@ -9,6 +9,10 @@ class GosuOS {
   static final var INITIAL_EEPROM_PROGRAM = "uses dev.akx.gosucomputers.api.BIOS\n" +
   "BIOS.Console.println(\"GosuOS ${VERSION} boot complete.\")" +
   "\nBIOS.Console.println(\"BIOS \" + BIOS.getVersion())" +
+  "\nBIOS.Console.println(\"CPU tier \" + BIOS.System.cpuTier())" +
+  "\nBIOS.Console.println(\"Memory \" + BIOS.System.memoryBytes() + \" bytes\")" +
+  "\nBIOS.Console.println(\"Storage \" + BIOS.Storage.capacityBytes() + \" bytes\")" +
+  "\nif (BIOS.Graphics.available()) { BIOS.Console.println(\"GPU \" + BIOS.Graphics.width() + \"x\" + BIOS.Graphics.height() + \" / \" + BIOS.Graphics.colorCount() + \" colors\") }" +
   "\nvar input = new StringBuffer()\nBIOS.Console.print(\"> \")\n" +
   "while (true) {\n  var key = BIOS.Keyboard.readKey()\n" +
   "  if (!key.pressed()) { continue }\n" +

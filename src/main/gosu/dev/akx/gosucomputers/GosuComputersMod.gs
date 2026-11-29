@@ -8,6 +8,7 @@ uses net.minecraft.resources.Identifier
 uses dev.akx.gosucomputers.block.DeviceBlocks
 uses dev.akx.gosucomputers.os.GosuComputersConfig
 uses dev.akx.gosucomputers.net.TerminalNetworking
+uses dev.akx.gosucomputers.net.ComputerNetworking
 uses org.slf4j.LoggerFactory
 
 class GosuComputersMod implements ModInitializer {
@@ -19,6 +20,7 @@ class GosuComputersMod implements ModInitializer {
     GosuComputersConfig.load()
     DeviceBlocks.initialize()
     TerminalNetworking.initialize()
+    ComputerNetworking.initialize()
     BytecodeOptions.setSingleServingLoader(true)
     BytecodeOptions.setExecutionBudgetEnabled(true)
     Gosu.init()
