@@ -14,7 +14,6 @@ uses net.minecraft.network.chat.Component
 class TerminalScreen extends Screen {
   private var _displayPosition: BlockPos
   private var _output = "Waiting for computer..."
-  private var _pollTicks = 0
 
   construct(displayPosition: BlockPos) {
     super(Component.literal("Gosu Computer"))
@@ -27,13 +26,19 @@ class TerminalScreen extends Screen {
     _output = value == null ? "" : value
   }
 
+  override function added() {
+    super.added()
+    Minecraft.getInstance().textInputManager().startTextInput(this)
+  }
+
+  override function removed() {
+    Minecraft.getInstance().textInputManager().stopTextInput(this)
+    super.removed()
+  }
+
   override function tick() {
     super.tick()
-    _pollTicks++
-    if (_pollTicks >= 5) {
-      _pollTicks = 0
-      ClientPlayNetworking.send(new TerminalPayload(_displayPosition, 0, ""))
-    }
+    ClientPlayNetworking.send(new TerminalPayload(_displayPosition, 0, ""))
   }
 
   override function keyPressed(event: KeyEvent): boolean {
