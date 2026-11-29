@@ -14,8 +14,14 @@ uses net.minecraft.core.registries.BuiltInRegistries
 uses net.minecraft.core.registries.Registries
 uses net.minecraft.resources.ResourceKey
 uses net.minecraft.world.item.ItemStack
+uses net.minecraft.world.Container
+uses net.minecraft.world.entity.player.Inventory
+uses net.minecraft.world.entity.player.Player
+uses net.minecraft.world.inventory.AbstractContainerMenu
+uses net.minecraft.server.level.ServerPlayer
+uses net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider
+uses dev.akx.gosucomputers.menu.ComputerMenu
 uses net.minecraft.world.item.component.CustomData
-uses net.minecraft.world.item.component.ItemContainerContents
 uses net.minecraft.world.level.block.entity.BlockEntity
 uses net.minecraft.world.level.block.entity.BlockEntityType
 uses net.minecraft.world.level.block.state.BlockState
@@ -24,7 +30,7 @@ uses net.minecraft.world.level.storage.ValueOutput
 uses java.util.HashMap
 
 /** A case with one persistent, slot-typed component inventory. */
-class ComputerBlockEntity extends BlockEntity {
+class ComputerBlockEntity extends BlockEntity implements Container, ExtendedMenuProvider<BlockPos> {
   static var TYPE: BlockEntityType<ComputerBlockEntity>
   static final var SLOT_COUNT = 7
   static final var EEPROM_SLOT = 6
@@ -49,6 +55,82 @@ class ComputerBlockEntity extends BlockEntity {
 
   function componentAt(slot: int): ItemStack {
     return slot >= 0 && slot < SLOT_COUNT ? _components.get(slot).copy() : ItemStack.EMPTY
+  }
+
+  override property get ContainerSize(): int { return SLOT_COUNT }
+
+  override property get Empty(): boolean {
+    for (stack in _components) {
+      if (!stack.isEmpty()) { return false }
+    }
+    return true
+  }
+
+  override function getItem(slot: int): ItemStack {
+    return slot >= 0 && slot < SLOT_COUNT ? _components.get(slot) : ItemStack.EMPTY
+  }
+
+  override function removeItem(slot: int, count: int): ItemStack {
+    if (slot < 0 || slot >= SLOT_COUNT || count <= 0) { return ItemStack.EMPTY }
+    var current = _components.get(slot)
+    if (current.isEmpty()) { return ItemStack.EMPTY }
+    if (count >= current.getCount()) { return removeComponent(slot) }
+    var removed = current.copyWithCount(count)
+    current.shrink(count)
+    if (slot == 3) { persistStorageToDrive() }
+    setChanged()
+    return removed
+  }
+
+  override function removeItemNoUpdate(slot: int): ItemStack {
+    return removeComponent(slot)
+  }
+
+  override function clearContent() {
+    for (slot in 0..(SLOT_COUNT - 1)) {
+      removeComponent(slot)
+    }
+  }
+
+  override function setItem(slot: int, stack: ItemStack) {
+    if (slot < 0 || slot >= SLOT_COUNT) { return }
+    if (stack == null || stack.isEmpty()) {
+      removeComponent(slot)
+      return
+    }
+    if (!canPlaceItem(slot, stack)) { return }
+    var previous = _components.get(slot)
+    if (slot == 3 && !previous.isEmpty()) { persistStorageToDrive() }
+    _components.set(slot, stack.copyWithCount(1))
+    _storage.setCapacityBytes(diskCapacityBytes())
+    if (slot == 3) { loadStorageFromDrive() }
+    syncToClient()
+  }
+
+  override function canPlaceItem(slot: int, stack: ItemStack): boolean {
+    if (slot < 0 || slot >= SLOT_COUNT || stack == null || stack.isEmpty() || !(stack.getItem() typeis ComputerComponentItem)) {
+      return false
+    }
+    var kind = (stack.getItem() as ComputerComponentItem).kind()
+    if (slot == 0 || slot == 1) { return kind == "gpu" }
+    if (slot == 2 || slot == 5) { return kind == "ram" }
+    if (slot == 3) { return kind == "hdd" }
+    if (slot == 4) { return kind == "cpu" }
+    return slot == EEPROM_SLOT && kind == "eeprom"
+  }
+
+  override function stillValid(player: Player): boolean {
+    return Container.stillValidBlockEntity(this, player, 8.0f)
+  }
+
+  override function getScreenOpeningData(player: ServerPlayer): BlockPos { return getBlockPos() }
+
+  override property get DisplayName(): net.minecraft.network.chat.Component {
+    return net.minecraft.network.chat.Component.literal("Gosu Computer")
+  }
+
+  override function createMenu(containerId: int, inventory: Inventory, player: Player): AbstractContainerMenu {
+    return new ComputerMenu(containerId, inventory, this)
   }
 
   function hasEeprom(): boolean { return !_components.get(EEPROM_SLOT).isEmpty() }
@@ -177,13 +259,22 @@ class ComputerBlockEntity extends BlockEntity {
     runtime.submitKey(action, keyCode, character)
   }
 
-  function togglePower() {
+  function togglePower(): boolean {
     if (runtime.status() == "OFF" || runtime.status() == "HALTED" || runtime.status() == "ERROR") {
-      start()
+      if (!start()) { return false }
     } else {
       runtime.stop()
     }
     syncToClient()
+    return true
+  }
+
+  function startFailureReason(): String {
+    if (!hasEeprom()) { return "Cannot start computer: install an EEPROM." }
+    if (!hasCpu()) { return "Cannot start computer: install a CPU." }
+    if (!hasMemory()) { return "Cannot start computer: install RAM." }
+    if (!eepromProgramFits()) { return "Cannot start computer: EEPROM program exceeds its 4096-byte limit." }
+    return "Cannot start computer: runtime is not ready (" + runtime.status() + ")."
   }
 
   function syncToClient() {
@@ -196,21 +287,31 @@ class ComputerBlockEntity extends BlockEntity {
   override protected function saveAdditional(output: ValueOutput) {
     super.saveAdditional(output)
     persistStorageToDrive()
-    output.store("components", ItemContainerContents.CODEC, ItemContainerContents.fromItems(_components))
+    for (slot in 0..(SLOT_COUNT - 1)) {
+      var stack = _components.get(slot)
+      if (!stack.isEmpty()) {
+        output.store("component_" + slot, ItemStack.CODEC, stack)
+      } else {
+        output.discard("component_" + slot)
+      }
+    }
   }
 
   override protected function loadAdditional(input: ValueInput) {
     super.loadAdditional(input)
     _components = NonNullList.withSize(SLOT_COUNT, ItemStack.EMPTY)
-    var contents = input.read("components", ItemContainerContents.CODEC)
-    if (contents.isPresent()) {
-      contents.get().copyInto(_components)
-    } else {
-      // Migrate worlds from the previous single EEPROM field.
-      var legacy = input.read("eeprom", ItemStack.CODEC)
-      if (legacy.isPresent()) {
-        _components.set(EEPROM_SLOT, legacy.get())
+    var loadedComponents = false
+    for (slot in 0..(SLOT_COUNT - 1)) {
+      var stored = input.read("component_" + slot, ItemStack.CODEC)
+      if (stored.isPresent()) {
+        _components.set(slot, stored.get())
+        loadedComponents = true
       }
+    }
+    // Migrate worlds from the previous single EEPROM field when no slot data exists.
+    if (!loadedComponents) {
+      var legacy = input.read("eeprom", ItemStack.CODEC)
+      if (legacy.isPresent()) { _components.set(EEPROM_SLOT, legacy.get()) }
     }
     _storage.setCapacityBytes(diskCapacityBytes())
     loadStorageFromDrive()

@@ -6,10 +6,12 @@ uses dev.akx.gosucomputers.block.DisplayBlockEntity
 uses dev.akx.gosucomputers.client.DisplayBlockEntityRenderer
 uses dev.akx.gosucomputers.net.TerminalPayload
 uses dev.akx.gosucomputers.net.ComputerPayload
+uses dev.akx.gosucomputers.menu.DeviceMenus
 uses net.fabricmc.api.ClientModInitializer
 uses net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking
 uses net.fabricmc.fabric.api.event.player.UseBlockCallback
 uses net.minecraft.client.renderer.blockentity.BlockEntityRenderers
+uses net.minecraft.client.gui.screens.MenuScreens
 uses net.minecraft.client.Minecraft
 uses net.minecraft.core.BlockPos
 uses net.minecraft.core.Direction
@@ -28,6 +30,11 @@ class GosuComputersClient implements ClientModInitializer {
 
   override function onInitializeClient() {
     BlockEntityRenderers.register(DisplayBlockEntity.entityType(), \context -> new DisplayBlockEntityRenderer(context))
+    MenuScreens.register(DeviceMenus.computerType(), \menu, inventory, title -> {
+      var screen = new ComputerScreen(menu, inventory, title)
+      setActiveComputerScreen(screen)
+      return screen
+    })
 
     ClientPlayNetworking.registerGlobalReceiver(TerminalPayload.payloadType(), \payload, context -> {
       if (payload.getAction() == 2) {
@@ -57,15 +64,7 @@ class GosuComputersClient implements ClientModInitializer {
       }
       var clickedPos = hit.getBlockPos()
       var clickedBlock = level.getBlockState(clickedPos)
-      if (clickedBlock.is(DeviceBlocks.computerBlock()) && player.getItemInHand(hand).isEmpty()) {
-        if (level.isClientSide()) {
-          var screen = new ComputerScreen(clickedPos)
-          setActiveComputerScreen(screen)
-          Minecraft.getInstance().setScreenAndShow(screen)
-          ClientPlayNetworking.send(new ComputerPayload(clickedPos, 0, 0))
-        }
-        return InteractionResult.SUCCESS
-      }
+      if (clickedBlock.is(DeviceBlocks.computerBlock())) { return InteractionResult.PASS }
       var displayPos: BlockPos = null
       if (clickedBlock.is(DeviceBlocks.displayBlock())) {
         displayPos = clickedPos

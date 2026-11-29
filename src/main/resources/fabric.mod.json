@@ -8,6 +8,7 @@
 		"akxmai"
 	],
 	"environment": "*",
+	"accessWidener": "gosucomputers.accesswidener",
 	"entrypoints": {
 		"main": [
 			"dev.akx.gosucomputers.GosuComputersMod"

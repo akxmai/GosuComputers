@@ -24,7 +24,11 @@ class ComputerNetworking {
       var computer = entity as ComputerBlockEntity
       var action = payload.getAction()
       if (action == 1) {
-        computer.togglePower()
+        if (computer.togglePower()) {
+          player.sendSystemMessage(net.minecraft.network.chat.Component.literal("Computer " + computer.runtimeStatus().toLowerCase() + "."))
+        } else {
+          player.sendSystemMessage(net.minecraft.network.chat.Component.literal(computer.startFailureReason()))
+        }
       } else if (action == 2) {
         var inventorySlot = payload.getArgument()
         if (inventorySlot >= 0 && inventorySlot < 36) {

@@ -14,8 +14,13 @@ class GosuRuntime {
 
   function start(program: String, allocationLimitBytes: long, cpuQuotaNanos: long, quotaWindowNanos: long,
       gpuTier: int, storage: ComputerStorage, cpuTier: int, memoryBytes: long): boolean {
-    if (!state.compareAndSet("OFF", "BOOTING")) {
-      return false
+    var reserved = false
+    while (!reserved) {
+      var current = state.get()
+      if (current != "OFF" && current != "HALTED" && current != "ERROR") {
+        return false
+      }
+      reserved = state.compareAndSet(current, "BOOTING")
     }
     biosSession = BIOS.createSession(gpuTier, storage, cpuTier, memoryBytes)
     result.set("GosuOS is booting.")

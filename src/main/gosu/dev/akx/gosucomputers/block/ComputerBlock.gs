@@ -12,6 +12,7 @@ uses net.minecraft.world.level.block.entity.BlockEntity
 uses net.minecraft.world.level.block.state.BlockBehaviour
 uses net.minecraft.world.level.block.state.BlockState
 uses net.minecraft.world.phys.BlockHitResult
+uses net.minecraft.server.level.ServerPlayer
 
 class ComputerBlock extends BaseEntityBlock {
   construct(blockProperties: BlockBehaviour.Properties) {
@@ -23,6 +24,12 @@ class ComputerBlock extends BaseEntityBlock {
   }
 
   override function useWithoutItem(state: BlockState, level: Level, pos: BlockPos, player: Player, hit: BlockHitResult): InteractionResult {
+    if (!level.isClientSide() && player typeis ServerPlayer) {
+      var blockEntity = level.getBlockEntity(pos)
+      if (blockEntity typeis ComputerBlockEntity) {
+        player.openMenu(blockEntity)
+      }
+    }
     return InteractionResult.SUCCESS
   }
 

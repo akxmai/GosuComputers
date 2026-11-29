@@ -9,6 +9,7 @@ uses dev.akx.gosucomputers.block.DeviceBlocks
 uses dev.akx.gosucomputers.os.GosuComputersConfig
 uses dev.akx.gosucomputers.net.TerminalNetworking
 uses dev.akx.gosucomputers.net.ComputerNetworking
+uses dev.akx.gosucomputers.menu.DeviceMenus
 uses org.slf4j.LoggerFactory
 
 class GosuComputersMod implements ModInitializer {
@@ -19,6 +20,7 @@ class GosuComputersMod implements ModInitializer {
     LOGGER.warn("USER CODE MAY BE MALICIOUS AND STEAL YOUR DATA. BE CAREFUL.")
     GosuComputersConfig.load()
     DeviceBlocks.initialize()
+    DeviceMenus.initialize()
     TerminalNetworking.initialize()
     ComputerNetworking.initialize()
     BytecodeOptions.setSingleServingLoader(true)
