@@ -70,6 +70,12 @@ class ComputerBlockEntity extends BlockEntity {
 
   function runtimeOutput(): String { return runtime.output() }
 
+  function submitConsoleInput(line: String) { runtime.submitInput(line) }
+
+  function submitConsoleKey(action: int, keyCode: int, character: String) {
+    runtime.submitKey(action, keyCode, character)
+  }
+
   override protected function saveAdditional(output: ValueOutput) {
     super.saveAdditional(output)
     if (!eeprom.isEmpty()) {

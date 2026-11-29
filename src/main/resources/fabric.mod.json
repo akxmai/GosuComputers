@@ -11,6 +11,9 @@
 	"entrypoints": {
 		"main": [
 			"dev.akx.gosucomputers.GosuComputersMod"
+		],
+		"client": [
+			"dev.akx.gosucomputers.GosuComputersClient"
 		]
 	},
 	"depends": {

@@ -45,7 +45,11 @@ On startup, the mod enables Gosu's single-serving classloader mode, initializes 
 
 The initial design does not sandbox user programs. They may be able to access arbitrary JVM classes and the same files, network, and other resources available to Minecraft. Treat programs as fully untrusted and only run code from sources you trust. The warning is also logged by the mod on startup.
 
-The mod itself and its game-facing logic are written in Gosu. A computer stores one EEPROM item; right-clicking a computer with an installed EEPROM starts its GosuOS boot program. The program runs on a daemon worker thread, and further right-clicks report its state and last output. Gosu programs can create ordinary Java `Thread` instances with Gosu lambdas. Display and keyboard blocks are registered but are not connected to the runtime yet.
+The mod itself and its game-facing logic are written in Gosu. A computer stores one EEPROM item; right-clicking a computer with an installed EEPROM starts its GosuOS boot program. The program runs on a daemon worker thread. Place a display next to the computer and a keyboard next to either the display or computer, then right-click the display to open its terminal. Clicking the connected keyboard also opens that display's terminal. Gosu programs can create ordinary Java `Thread` instances with Gosu lambdas.
+
+The OS kernel calls static BIOS services, for example `BIOS.Console.printf("%s\n", message)`. The console supports `print(text)`, `println(text)`, `printf(format, ...)`, `clear()`, `backspace()`, and `output()`. `BIOS.Keyboard.readKey()` blocks until the next keyboard event; each event reports its key code, character text, and whether the key was pressed. The starter OS handles these events and echoes characters to the display as they arrive. `BIOS.Keyboard.readLine()` is available as a convenience for programs that do not need per-key handling. The console buffer is rendered on the display block and in its terminal overlay instead of Minecraft chat. Each computer has a separate, thread-safe console and bounded input queue; the active session is inherited by Gosu-created child threads. The display currently uses a text console; the framebuffer and pixel graphics API will grow from this base. `BIOS.getVersion()` returns the firmware API version. All mod code, including the BIOS API, is written in Gosu; no BIOS object is injected into the program.
+
+The initial EEPROM program prints the GosuOS and BIOS versions, then runs a small echo loop. Right-click the computer to start it, then right-click its display to open the terminal and type lines with the connected keyboard. Terminal networking validates the nearby computer/display/keyboard arrangement and limits submitted lines and synchronized output size.
 
 ## Runtime limits
 
@@ -68,6 +72,6 @@ return "Worker finished"
 
 This hook covers direct `Thread` construction with a `Runnable` from budgeted Gosu code. Custom `Thread` subclasses and Java executor services are outside this initial implementation. The root program waits for a child with `join()` in the example; otherwise child threads are stopped when the root exits.
 
-OpenComputers separates the machine lifecycle from its Lua architecture. GosuComputers will follow that split: the block entity owns persistent machine state and the EEPROM, while a runtime/architecture layer executes the boot program. CPU, memory, component APIs, display I/O, and keyboard I/O will be added as separate pieces after this minimal boot path.
+OpenComputers separates the machine lifecycle from its Lua architecture. GosuComputers will follow that split: the block entity owns persistent machine state and the EEPROM, while a runtime/architecture layer executes the boot program. CPU, memory, and full display graphics APIs will be added as separate pieces after this minimal boot path.
 
 The computer case, display-face, and keyboard textures are adapted from OpenComputers' CC0 assets. Item definitions reuse the same block models as placed blocks; see `src/main/resources/OPENCOMPUTERS-ASSET-NOTICE.txt` for texture provenance.

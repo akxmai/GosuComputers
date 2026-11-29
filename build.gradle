@@ -43,6 +43,10 @@ def gosuSourceDir = file("src/main/gosu")
 def gosuSources = fileTree(gosuSourceDir) { include "**/*.gs" }
 def gosuClassesDir = layout.buildDirectory.dir("classes/java/main")
 def gosuCompileClasspath = sourceSets.main.compileClasspath
+def gosuClientSourceDir = file("src/client/gosu")
+def gosuClientSources = fileTree(gosuClientSourceDir) { include "**/*.gs" }
+def gosuClientClassesDir = layout.buildDirectory.dir("classes/java/client")
+def gosuClientCompileClasspath = sourceSets.client.compileClasspath + files(gosuClassesDir)
 
 tasks.register("compileGosu", JavaExec) {
 	group = "build"
@@ -66,6 +70,31 @@ tasks.register("compileGosu", JavaExec) {
 sourceSets.main.output.dir(gosuClassesDir, builtBy: tasks.named("compileGosu"))
 tasks.named("classes") {
 	dependsOn tasks.named("compileGosu")
+}
+
+tasks.register("compileGosuClient", JavaExec) {
+	group = "build"
+	description = "Compile client-only Gosu sources with the local Gosu compiler."
+	classpath = configurations.gosuCompiler
+	mainClass = "gw.lang.gosuc.cli.CommandLineCompiler"
+	inputs.files(gosuClientSources)
+	inputs.files(gosuClientCompileClasspath)
+	outputs.dir(gosuClientClassesDir)
+	dependsOn tasks.named("compileGosu")
+	doFirst {
+		def sources = gosuClientSources.files
+		if (sources.empty) {
+			throw new GradleException("No client Gosu sources found in ${gosuClientSourceDir}")
+		}
+		args = ["-d", gosuClientClassesDir.get().asFile.absolutePath,
+		        "-cp", gosuClientCompileClasspath.asPath,
+		        "-sourcepath", gosuClientSourceDir.absolutePath] + sources.collect { it.absolutePath }
+	}
+}
+
+sourceSets.client.output.dir(gosuClientClassesDir, builtBy: tasks.named("compileGosuClient"))
+tasks.named("clientClasses") {
+	dependsOn tasks.named("compileGosuClient")
 }
 
 processResources {

@@ -48,13 +48,12 @@ class ComputerBlock extends BaseEntityBlock {
     if (computer.runtimeStatus() == "OFF") {
       computer.start()
     }
-    player.sendSystemMessage(Component.literal("Computer ${computer.runtimeStatus()}: ${computer.runtimeOutput()}"))
     return InteractionResult.SUCCESS
   }
 
   override function playerDestroy(level: net.minecraft.server.level.ServerLevel, player: net.minecraft.server.level.ServerPlayer, pos: BlockPos, state: BlockState, blockEntity: BlockEntity, tool: ItemStack) {
     if (blockEntity typeis ComputerBlockEntity) {
-      var eeprom = (blockEntity as ComputerBlockEntity).removeEeprom()
+      var eeprom = blockEntity.removeEeprom()
       if (!eeprom.isEmpty()) {
         Block.popResource(level, pos, eeprom)
       }

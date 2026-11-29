@@ -23,6 +23,7 @@ class DeviceBlocks {
 
   static function initialize() {
     ComputerBlockEntity.initialize()
+    DisplayBlockEntity.initialize()
     DeviceItems.initialize()
     CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.REDSTONE_BLOCKS).register(\output -> {
       output.accept(computerBlock())
