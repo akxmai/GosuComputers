@@ -45,11 +45,28 @@ On startup, the mod enables Gosu's single-serving classloader mode, initializes 
 
 The initial design does not sandbox user programs. They may be able to access arbitrary JVM classes and the same files, network, and other resources available to Minecraft. Treat programs as fully untrusted and only run code from sources you trust. The warning is also logged by the mod on startup.
 
-The mod itself and its game-facing logic are written in Gosu. A computer stores one EEPROM item; right-clicking a computer with an installed EEPROM starts its GosuOS boot program. The program runs on a daemon worker thread, and further right-clicks report its state and last output. The current EEPROM runs a small fixed boot program. Display and keyboard blocks are registered but are not connected to the runtime yet.
+The mod itself and its game-facing logic are written in Gosu. A computer stores one EEPROM item; right-clicking a computer with an installed EEPROM starts its GosuOS boot program. The program runs on a daemon worker thread, and further right-clicks report its state and last output. Gosu programs can create ordinary Java `Thread` instances with Gosu lambdas. Display and keyboard blocks are registered but are not connected to the runtime yet.
 
 ## Runtime limits
 
-The Gosu fork inserts execution checkpoints at generated Gosu method entries and loop bodies. The mod applies a renewable CPU quota and an approximate cumulative allocation budget while executing the EEPROM program. Settings are created in `config/gosucomputers.properties`: `cpu_quota_ms` is CPU time allowed per `cpu_window_ms`, and `allocation_budget_mb` is the per-execution cumulative allocation ceiling. There is no lifetime CPU limit, so a cooperative Gosu OS can keep running across quota windows. The CPU quota is currently a configured baseline; installed CPU components will determine a computer's effective quota when the component system is added. Allocation is not retained-heap accounting and a single large allocation can still exhaust the process heap. Java methods and other uninstrumented code can run between checkpoints. These are resource guardrails, not a sandbox or hard memory cap.
+The Gosu fork inserts execution checkpoints at generated Gosu method entries and loop bodies. The mod applies a renewable CPU quota and an approximate cumulative allocation budget while executing the EEPROM program. Settings are created in `config/gosucomputers.properties`: `cpu_quota_ms` is total CPU time allowed per `cpu_window_ms` for the main program and all children combined; `allocation_budget_mb` is the cumulative allocation ceiling for each budgeted execution thread; and `max_threads` limits total computer threads, including the main program (default 128). When a Gosu-created `Thread(Runnable)` is started, the compiler routes `Thread.start()` through the active computer controller. If the limit is reached, the caller receives `gw.lang.reflect.gs.ThreadLimitExceededException` synchronously, and can catch that specific exception. Each child thread gets its own allocation meter and charges CPU time to the same computer-wide quota. When the main program exits, child threads are interrupted and will throw at their next Gosu checkpoint. There is no lifetime CPU limit, so a cooperative Gosu OS can keep running across quota windows. The CPU quota is currently a configured baseline; installed CPU components will determine a computer's effective quota when the component system is added. Allocation is not retained-heap accounting and a single large allocation can still exhaust the process heap. Java methods and other uninstrumented code can run between checkpoints. These are resource guardrails, not a sandbox or hard memory cap.
+
+Example EEPROM program:
+
+```gosu
+var worker = new Thread(\ -> doWork())
+try {
+  worker.start()
+} catch (e: gw.lang.reflect.gs.ThreadLimitExceededException) {
+  return "Could not start worker: ${e.getMessage()}"
+}
+worker.join()
+return "Worker finished"
+```
+
+`new Thread(Runnable)` receives a compiler-inserted budget wrapper, while `start()` synchronously reserves a thread slot. The limit exception is only used for the configured limit; ordinary Java errors such as starting the same thread twice retain their usual exception type. When the root program returns or fails, child threads are interrupted. They stop at their next budget checkpoint and cannot suppress the exit by catching the resulting budget exception because the violation remains recorded in their thread budget.
+
+This hook covers direct `Thread` construction with a `Runnable` from budgeted Gosu code. Custom `Thread` subclasses and Java executor services are outside this initial implementation. The root program waits for a child with `join()` in the example; otherwise child threads are stopped when the root exits.
 
 OpenComputers separates the machine lifecycle from its Lua architecture. GosuComputers will follow that split: the block entity owns persistent machine state and the EEPROM, while a runtime/architecture layer executes the boot program. CPU, memory, component APIs, display I/O, and keyboard I/O will be added as separate pieces after this minimal boot path.
 

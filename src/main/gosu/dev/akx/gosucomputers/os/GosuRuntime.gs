@@ -1,6 +1,7 @@
 package dev.akx.gosucomputers.os
 
 uses java.util.concurrent.atomic.AtomicReference
+uses gw.lang.reflect.gs.ExecutionBudget
 
 /** A small runtime boundary between the Minecraft computer block and Gosu execution. */
 class GosuRuntime {
@@ -13,7 +14,8 @@ class GosuRuntime {
     }
     result.set("GosuOS is booting.")
 
-    var worker = new Thread(\ -> run(program, allocationLimitBytes, cpuQuotaNanos, quotaWindowNanos), "gosucomputers-runtime")
+    var controller = ExecutionBudget.createController(cpuQuotaNanos, quotaWindowNanos, GosuComputersConfig.maxThreads())
+    var worker = new Thread(\ -> run(program, allocationLimitBytes, controller), "gosucomputers-runtime")
     worker.setDaemon(true)
     worker.start()
     return true
@@ -23,9 +25,9 @@ class GosuRuntime {
 
   function output(): String { return result.get() }
 
-  private function run(program: String, allocationLimitBytes: long, cpuQuotaNanos: long, quotaWindowNanos: long) {
+  private function run(program: String, allocationLimitBytes: long, controller: ExecutionBudget.Controller) {
     try {
-      result.set(GosuOS.boot(program, allocationLimitBytes, cpuQuotaNanos, quotaWindowNanos))
+      result.set(GosuOS.boot(program, allocationLimitBytes, controller))
       state.set("HALTED")
     } catch (e: Throwable) {
       result.set("GosuOS boot failed: ${e.getMessage()}")
