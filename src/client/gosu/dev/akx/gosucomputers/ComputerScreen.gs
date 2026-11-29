@@ -77,8 +77,10 @@ class ComputerScreen extends Screen {
     graphics.fill(0, 0, width, height, 0x90000000 as int)
     var background = GosuComputersMod.id("textures/gui/background.png")
     var computerOverlay = GosuComputersMod.id("textures/gui/computer.png")
-    graphics.blit(background, left, top, 176, 166, 0.0f, 0.0f, 176.0f / 256.0f, 166.0f / 256.0f)
-    graphics.blit(computerOverlay, left, top, 176, 166, 0.0f, 0.0f, 176.0f / 256.0f, 166.0f / 256.0f)
+    graphics.blit(background, left, left + 176, top, top + 166,
+        0.0f, 176.0f / 256.0f, 0.0f, 166.0f / 256.0f)
+    graphics.blit(computerOverlay, left, left + 176, top, top + 166,
+        0.0f, 176.0f / 256.0f, 0.0f, 166.0f / 256.0f)
     graphics.text(font, "Gosu Computer", left + 8, top + 6, 0x404040)
 
     var computer = currentComputer()
@@ -119,8 +121,8 @@ class ComputerScreen extends Screen {
   }
 
   private function drawSlot(graphics: GuiGraphicsExtractor, x: int, y: int) {
-    graphics.blit(GosuComputersMod.id("textures/gui/slot.png"), x, y, 18, 18,
-        0.0f, 0.0f, 1.0f, 1.0f)
+    graphics.blit(GosuComputersMod.id("textures/gui/slot.png"), x, x + 18, y, y + 18,
+        0.0f, 1.0f, 0.0f, 1.0f)
   }
 
   private function drawPowerButton(graphics: GuiGraphicsExtractor, x: int, y: int, mouseX: int, mouseY: int) {
@@ -129,7 +131,7 @@ class ComputerScreen extends Screen {
     var hovered = mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18
     var u = isOn ? 0.5f : 0.0f
     var v = hovered ? 0.5f : 0.0f
-    graphics.blit(texture, x, y, 18, 18, u, v, 0.5f, 0.5f)
+    graphics.blit(texture, x, x + 18, y, y + 18, u, u + 0.5f, v, v + 0.5f)
   }
 
   private function inventorySlotAt(x: int, y: int): int {
