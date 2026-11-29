@@ -11,12 +11,12 @@ uses net.minecraft.core.BlockPos
 uses net.minecraft.network.chat.Component
 uses net.minecraft.world.item.ItemStack
 
-/** Component bay screen. Inventory actions are validated and applied by the server. */
+/** Case screen modeled on OpenComputers' original computer GUI and component slot layout. */
 class ComputerScreen extends Screen {
-  private static final var SLOT_NAMES = new String[] {"GPU A", "GPU B", "RAM A", "HARD DRIVE", "CPU", "RAM B", "EEPROM"}
-  private static final var COMPONENT_SLOTS = new int[] {0, 1, 2, 3, 4, 5, 6}
+  private static final var BAY_X = new int[] {98, 98, 120, 142, 120, 120, 48}
+  private static final var BAY_Y = new int[] {16, 34, 34, 16, 16, 52, 34}
   private var _position: BlockPos
-  private var _status = "Checking computer..."
+  private var _status = "OFF"
   private var _ticks = 0
 
   construct(position: BlockPos) {
@@ -25,7 +25,7 @@ class ComputerScreen extends Screen {
   }
 
   function position(): BlockPos { return _position }
-  function setStatus(value: String) { _status = value == null ? "Unknown" : value }
+  function setStatus(value: String) { _status = value == null ? "OFF" : value }
 
   override function tick() {
     super.tick()
@@ -38,105 +38,117 @@ class ComputerScreen extends Screen {
 
   override function mouseClicked(event: MouseButtonEvent, doubleClick: boolean): boolean {
     if (event.button() != 0) { return super.mouseClicked(event, doubleClick) }
-    var left = (width - 360) / 2
-    var top = (height - 246) / 2
+    var left = (width - 176) / 2
+    var top = (height - 166) / 2
     var mouseX = event.x() as int
     var mouseY = event.y() as int
 
-    // Click a populated bay to eject that exact component.
+    // The original OpenComputers case used this power-button location.
+    if (mouseX >= left + 70 && mouseX < left + 88 && mouseY >= top + 33 && mouseY < top + 51) {
+      ClientPlayNetworking.send(new ComputerPayload(_position, 1, 0))
+      return true
+    }
+
+    // Bay locations and ordering follow the original OpenComputers tier-one case.
     for (bayIndex in 0..6) {
-      var col = bayIndex % 4
-      var row = bayIndex / 4
-      var x = left + 12 + col * 84
-      var y = top + 38 + row * 48
-      if (mouseX >= x && mouseX < x + 80 && mouseY >= y && mouseY < y + 42) {
+      var x = left + BAY_X[bayIndex]
+      var y = top + BAY_Y[bayIndex]
+      if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) {
         var computer = currentComputer()
-        if (computer != null && !computer.componentAt(COMPONENT_SLOTS[bayIndex]).isEmpty()) {
-          ClientPlayNetworking.send(new ComputerPayload(_position, 3, COMPONENT_SLOTS[bayIndex]))
+        if (computer != null && !computer.componentAt(bayIndex).isEmpty()) {
+          ClientPlayNetworking.send(new ComputerPayload(_position, 3, bayIndex))
         }
         return true
       }
     }
 
-    // Click a hotbar item to install it in the first compatible free bay.
-    var hotbarY = top + 171
-    if (mouseY >= hotbarY && mouseY < hotbarY + 30) {
-      var hotbarX = left + 12
-      for (slot in 0..8) {
-        var x = hotbarX + slot * 36
-        if (mouseX >= x && mouseX < x + 30) {
-          ClientPlayNetworking.send(new ComputerPayload(_position, 2, slot))
-          return true
-        }
-      }
-    }
-
-    if (mouseY >= top + 211 && mouseY < top + 237) {
-      if (mouseX >= left + 12 && mouseX < left + 142) {
-        ClientPlayNetworking.send(new ComputerPayload(_position, 1, 0))
-        return true
-      }
-      if (mouseX >= left + 218 && mouseX < left + 348) {
-        ClientPlayNetworking.send(new ComputerPayload(_position, 4, 0))
-        return true
-      }
+    // Original case GUIs show the full player inventory below the component bays.
+    var inventorySlot = inventorySlotAt(mouseX - left, mouseY - top)
+    if (inventorySlot >= 0) {
+      ClientPlayNetworking.send(new ComputerPayload(_position, 2, inventorySlot))
+      return true
     }
     return super.mouseClicked(event, doubleClick)
   }
 
   override function extractRenderState(graphics: GuiGraphicsExtractor, mouseX: int, mouseY: int, partialTick: float) {
-    var left = (width - 360) / 2
-    var top = (height - 246) / 2
-    graphics.fill(0, 0, width, height, 0xA0000000 as int)
-    graphics.fill(left, top, left + 360, top + 246, 0xFF171B20 as int)
-    graphics.outline(left, top, 360, 246, 0xFF8C969F as int)
-    graphics.fill(left + 1, top + 1, left + 359, top + 28, 0xFF29323B as int)
-    graphics.text(font, "COMPUTER CASE", left + 12, top + 8, 0xFFE5E9ED as int)
-    graphics.text(font, _status, left + 212, top + 8, 0xFFB5C2CC as int)
+    var left = (width - 176) / 2
+    var top = (height - 166) / 2
+    graphics.fill(0, 0, width, height, 0x90000000 as int)
+    var background = GosuComputersMod.id("textures/gui/background.png")
+    var computerOverlay = GosuComputersMod.id("textures/gui/computer.png")
+    graphics.blit(background, left, top, 176, 166, 0.0f, 0.0f, 176.0f / 256.0f, 166.0f / 256.0f)
+    graphics.blit(computerOverlay, left, top, 176, 166, 0.0f, 0.0f, 176.0f / 256.0f, 166.0f / 256.0f)
+    graphics.text(font, "Gosu Computer", left + 8, top + 6, 0x404040)
 
     var computer = currentComputer()
     for (bayIndex in 0..6) {
-      var col = bayIndex % 4
-      var row = bayIndex / 4
-      var x = left + 12 + col * 84
-      var y = top + 38 + row * 48
-      graphics.fill(x, y, x + 80, y + 42, 0xFF20262C as int)
-      graphics.outline(x, y, 80, 42, 0xFF59636D as int)
-      graphics.text(font, SLOT_NAMES[bayIndex], x + 4, y + 4, 0xFF9FAEB9 as int)
-      var component = computer == null ? ItemStack.EMPTY : computer.componentAt(COMPONENT_SLOTS[bayIndex])
+      var x = left + BAY_X[bayIndex]
+      var y = top + BAY_Y[bayIndex]
+      drawSlot(graphics, x, y)
+      var component = computer == null ? ItemStack.EMPTY : computer.componentAt(bayIndex)
       if (!component.isEmpty()) {
-        graphics.item(component, x + 5, y + 20)
-        var displayName = component.getHoverName().getString()
-        if (displayName.length() > 12) { displayName = displayName.substring(0, 12) }
-        graphics.text(font, displayName, x + 25, y + 24, 0xFFE5E9ED as int)
-      } else {
-        graphics.text(font, "Empty", x + 7, y + 24, 0xFF69747D as int)
+        graphics.item(component, x + 1, y + 1)
+        if (mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18) {
+          graphics.setTooltipForNextFrame(font, component, mouseX, mouseY)
+        }
       }
     }
 
-    graphics.text(font, "HOTBAR — click a component item to install", left + 12, top + 142, 0xFF9FAEB9 as int)
     var player = Minecraft.getInstance().player
     if (player != null) {
-      for (slot in 0..8) {
-        var x = left + 12 + slot * 36
-        var y = top + 171
-        graphics.fill(x, y, x + 30, y + 30, 0xFF20262C as int)
-        graphics.outline(x, y, 30, 30, 0xFF59636D as int)
+      for (slot in 0..35) {
+        var x = inventoryX(slot)
+        var y = inventoryY(slot)
         var stack = player.getInventory().getItem(slot)
-        if (!stack.isEmpty()) { graphics.item(stack, x + 7, y + 7) }
+        if (!stack.isEmpty()) {
+          graphics.item(stack, left + x + 1, top + y + 1)
+          if (mouseX >= left + x && mouseX < left + x + 18 && mouseY >= top + y && mouseY < top + y + 18) {
+            graphics.setTooltipForNextFrame(font, stack, mouseX, mouseY)
+          }
+        }
       }
     }
 
-    button(graphics, left + 12, top + 211, 130, "Toggle power")
-    button(graphics, left + 218, top + 211, 130, "Eject all")
-    graphics.text(font, "Click installed parts to eject them", left + 12, top + 197, 0xFF7D8A94 as int)
+    drawPowerButton(graphics, left + 70, top + 33, mouseX, mouseY)
+    if (mouseX >= left + 70 && mouseX < left + 88 && mouseY >= top + 33 && mouseY < top + 51) {
+      var state = _status == "RUNNING" || _status == "BOOTING" ? "Running" : "Stopped"
+      graphics.setTooltipForNextFrame(font, Component.literal("Computer power: " + state), mouseX, mouseY)
+    }
     super.extractRenderState(graphics, mouseX, mouseY, partialTick)
   }
 
-  private function button(graphics: GuiGraphicsExtractor, x: int, y: int, buttonWidth: int, label: String) {
-    graphics.fill(x, y, x + buttonWidth, y + 26, 0xFF37434D as int)
-    graphics.outline(x, y, buttonWidth, 26, 0xFF82909B as int)
-    graphics.text(font, label, x + 10, y + 9, 0xFFE5E9ED as int)
+  private function drawSlot(graphics: GuiGraphicsExtractor, x: int, y: int) {
+    graphics.blit(GosuComputersMod.id("textures/gui/slot.png"), x, y, 18, 18,
+        0.0f, 0.0f, 1.0f, 1.0f)
+  }
+
+  private function drawPowerButton(graphics: GuiGraphicsExtractor, x: int, y: int, mouseX: int, mouseY: int) {
+    var texture = GosuComputersMod.id("textures/gui/button_power.png")
+    var isOn = _status == "RUNNING" || _status == "BOOTING"
+    var hovered = mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18
+    var u = isOn ? 0.5f : 0.0f
+    var v = hovered ? 0.5f : 0.0f
+    graphics.blit(texture, x, y, 18, 18, u, v, 0.5f, 0.5f)
+  }
+
+  private function inventorySlotAt(x: int, y: int): int {
+    if (x < 8 || x >= 8 + 9 * 18) { return -1 }
+    if (y >= 84 && y < 84 + 3 * 18) {
+      return 9 + ((y - 84) / 18) * 9 + ((x - 8) / 18)
+    }
+    if (y >= 142 && y < 160) {
+      return (x - 8) / 18
+    }
+    return -1
+  }
+
+  private function inventoryX(slot: int): int {
+    return slot < 9 ? 8 + slot * 18 : 8 + ((slot - 9) % 9) * 18
+  }
+
+  private function inventoryY(slot: int): int {
+    return slot < 9 ? 142 : 84 + ((slot - 9) / 9) * 18
   }
 
   private function currentComputer(): ComputerBlockEntity {

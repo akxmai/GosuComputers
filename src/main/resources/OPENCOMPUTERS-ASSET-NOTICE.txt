@@ -1,9 +1,10 @@
 OpenComputers texture assets
 
 The 16x16 block textures under assets/gosucomputers/textures/block, EEPROM icon,
-and CPU, RAM, hard drive, and graphics card component icons under
-assets/gosucomputers/textures/item were copied from
-MightyPirates/OpenComputers (tag 1.12.2-forge/1.8.10, commit
+CPU, RAM, hard drive, and graphics card component icons under
+assets/gosucomputers/textures/item, and the computer-screen background, slot,
+and power-button textures under assets/gosucomputers/textures/gui were copied
+from MightyPirates/OpenComputers (tag 1.12.2-forge/1.8.10, commit
 258943363ea8fc4ef14948e6bc6f67375061580c). The computer case, keyboard and
 screen face mappings are adapted from that project. The upstream LICENSE states
 that all images and textures are dedicated to the public domain under CC0 1.0

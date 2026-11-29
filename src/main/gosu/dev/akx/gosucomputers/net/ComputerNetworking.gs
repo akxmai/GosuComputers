@@ -27,7 +27,7 @@ class ComputerNetworking {
         computer.togglePower()
       } else if (action == 2) {
         var inventorySlot = payload.getArgument()
-        if (inventorySlot >= 0 && inventorySlot < 9) {
+        if (inventorySlot >= 0 && inventorySlot < 36) {
           var held = player.getInventory().getItem(inventorySlot)
           if (!held.isEmpty() && (held.getItem() typeis ComputerComponentItem) && computer.installComponent(held) >= 0) {
             if (!player.isCreative()) { held.shrink(1) }
