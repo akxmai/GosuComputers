@@ -7,6 +7,7 @@ uses net.minecraft.client.Minecraft
 uses net.minecraft.client.gui.GuiGraphicsExtractor
 uses net.minecraft.client.gui.screens.Screen
 uses net.minecraft.client.input.MouseButtonEvent
+uses net.minecraft.client.renderer.RenderPipelines
 uses net.minecraft.core.BlockPos
 uses net.minecraft.network.chat.Component
 uses net.minecraft.world.item.ItemStack
@@ -77,10 +78,10 @@ class ComputerScreen extends Screen {
     graphics.fill(0, 0, width, height, 0x90000000 as int)
     var background = GosuComputersMod.id("textures/gui/background.png")
     var computerOverlay = GosuComputersMod.id("textures/gui/computer.png")
-    graphics.blit(background, left, left + 176, top, top + 166,
-        0.0f, 176.0f / 256.0f, 0.0f, 166.0f / 256.0f)
-    graphics.blit(computerOverlay, left, left + 176, top, top + 166,
-        0.0f, 176.0f / 256.0f, 0.0f, 166.0f / 256.0f)
+    graphics.blit(RenderPipelines.GUI_TEXTURED, background, left, top, 0.0f, 0.0f,
+        176, 166, 176, 166, 256, 256)
+    graphics.blit(RenderPipelines.GUI_TEXTURED, computerOverlay, left, top, 0.0f, 0.0f,
+        176, 166, 176, 166, 256, 256)
     graphics.text(font, "Gosu Computer", left + 8, top + 6, 0x404040)
 
     var computer = currentComputer()
@@ -121,17 +122,19 @@ class ComputerScreen extends Screen {
   }
 
   private function drawSlot(graphics: GuiGraphicsExtractor, x: int, y: int) {
-    graphics.blit(GosuComputersMod.id("textures/gui/slot.png"), x, x + 18, y, y + 18,
-        0.0f, 1.0f, 0.0f, 1.0f)
+    var texture = GosuComputersMod.id("textures/gui/slot.png")
+    graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0f, 0.0f,
+        18, 18, 18, 18, 18, 18)
   }
 
   private function drawPowerButton(graphics: GuiGraphicsExtractor, x: int, y: int, mouseX: int, mouseY: int) {
     var texture = GosuComputersMod.id("textures/gui/button_power.png")
     var isOn = _status == "RUNNING" || _status == "BOOTING"
     var hovered = mouseX >= x && mouseX < x + 18 && mouseY >= y && mouseY < y + 18
-    var u = isOn ? 0.5f : 0.0f
-    var v = hovered ? 0.5f : 0.0f
-    graphics.blit(texture, x, x + 18, y, y + 18, u, u + 0.5f, v, v + 0.5f)
+    var u = isOn ? 18 : 0
+    var v = hovered ? 18 : 0
+    graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u as float, v as float,
+        18, 18, 18, 18, 36, 36)
   }
 
   private function inventorySlotAt(x: int, y: int): int {
